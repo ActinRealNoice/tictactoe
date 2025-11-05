@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe on Forehead</title>
+<style>
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #111;
+    height: 100vh;
+  }
+
+  .container {
+    position: relative;
+    width: 2000px;
+    height: 700px;
+  }
+
+  .face {
+    width: 100%;
+    height: 100%;
+  }
+
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: auto;
+  }
+
+  button {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 20px;
+    background: #fff;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <img src="https://i.postimg.cc/Y9pf4kCF/Screenshot-2025-11-05-5-28-16-PM.png" class="face">
+    <canvas id="board"></canvas>
+    <button onclick="restartGame()">Restart</button>
+  </div>
+
+<script>
+const imgWidth = 2000;
+const imgHeight = 700;
+const canvas = document.getElementById('board');
+canvas.width = imgWidth;
+canvas.height = imgHeight;
+const ctx = canvas.getContext('2d');
+
+// 🎯 Forehead placement (math-based)
+const foreheadX = imgWidth * 0.3;
+const foreheadY = imgHeight * 0.2;
+const boardSize = imgWidth * 0.2;
+
+// 3x3 grid
+const cellSize = boardSize / 3;
+
+// Initialize board
+let board = Array(9).fill(null);
+let human = 'X';
+let ai = 'O';
+let gameOver = false;
+
+function drawBoard() {
+  ctx.clearRect(0, 0, imgWidth, imgHeight);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#fff';
+
+  // Draw grid mathematically
+  for (let i = 1; i <= 2; i++) {
+    // Vertical lines
+    ctx.beginPath();
+    ctx.moveTo(foreheadX + i * cellSize, foreheadY);
+    ctx.lineTo(foreheadX + i * cellSize, foreheadY + boardSize);
+    ctx.stroke();
+
+    // Horizontal lines
+    ctx.beginPath();
+    ctx.moveTo(foreheadX, foreheadY + i * cellSize);
+    ctx.lineTo(foreheadX + boardSize, foreheadY + i * cellSize);
+    ctx.stroke();
+  }
+
+  // Draw X's and O's
+  for (let i = 0; i < 9; i++) {
+    const x = foreheadX + (i % 3) * cellSize;
+    const y = foreheadY + Math.floor(i / 3) * cellSize;
+    if (board[i] === 'X') drawX(x, y);
+    else if (board[i] === 'O') drawO(x, y);
+  }
+}
+
+function drawX(x, y) {
+  ctx.strokeStyle = '#00ffcc';
+  ctx.lineWidth = 8;
+  const offset = cellSize * 0.2;
+  ctx.beginPath();
+  ctx.moveTo(x + offset, y + offset);
+  ctx.lineTo(x + cellSize - offset, y + cellSize - offset);
+  ctx.moveTo(x + cellSize - offset, y + offset);
+  ctx.lineTo(x + offset, y + cellSize - offset);
+  ctx.stroke();
+}
+
+function drawO(x, y) {
+  ctx.strokeStyle = '#ff3366';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(x + cellSize / 2, y + cellSize / 2, cellSize * 0.3, 0, 2 * Math.PI);
+  ctx.stroke();
+}
+
+// Handle clicks
+canvas.addEventListener('click', e => {
+  if (gameOver) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  if (mx < foreheadX || mx > foreheadX + boardSize || my < foreheadY || my > foreheadY + boardSize) return;
+
+  const col = Math.floor((mx - foreheadX) / cellSize);
+  const row = Math.floor((my - foreheadY) / cellSize);
+  const index = row * 3 + col;
+
+  if (!board[index]) {
+    board[index] = human;
+    if (checkWin(board, human)) { alert("You win! 🏆"); gameOver = true; return; }
+    if (board.every(Boolean)) { alert("It's a draw!"); gameOver = true; return; }
+
+    // AI turn
+    const aiMove = bestMove();
+    board[aiMove] = ai;
+    if (checkWin(board, ai)) { alert("AI wins 🤖"); gameOver = true; return; }
+    if (board.every(Boolean)) { alert("It's a draw!"); gameOver = true; return; }
+  }
+  drawBoard();
+});
+
+// Minimax algorithm (hard-to-beat)
+function bestMove() {
+  let bestScore = -Infinity;
+  let move;
+  for (let i = 0; i < 9; i++) {
+    if (!board[i]) {
+      board[i] = ai;
+      let score = minimax(board, 0, false);
+      board[i] = null;
+      if (score > bestScore) { bestScore = score; move = i; }
+    }
+  }
+  return move;
+}
+
+function minimax(newBoard, depth, isMaximizing) {
+  if (checkWin(newBoard, ai)) return 1;
+  if (checkWin(newBoard, human)) return -1;
+  if (newBoard.every(Boolean)) return 0;
+
+  if (isMaximizing) {
+    let best = -Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (!newBoard[i]) {
+        newBoard[i] = ai;
+        let score = minimax(newBoard, depth + 1, false);
+        newBoard[i] = null;
+        best = Math.max(score, best);
+      }
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (!newBoard[i]) {
+        newBoard[i] = human;
+        let score = minimax(newBoard, depth + 1, true);
+        newBoard[i] = null;
+        best = Math.min(score, best);
+      }
+    }
+    return best;
+  }
+}
+
+function checkWin(b, player) {
+  const wins = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+  return wins.some(combo => combo.every(i => b[i] === player));
+}
+
+function restartGame() {
+  board = Array(9).fill(null);
+  gameOver = false;
+  drawBoard();
+}
+
+drawBoard();
+</script>
+</body>
+</html>
